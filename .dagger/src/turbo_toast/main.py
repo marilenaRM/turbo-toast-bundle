@@ -30,16 +30,17 @@ NODE_IMAGE = "node:22-alpine"
 #: points where a version constraint is most likely to be wrong — with both UX
 #: majors spread over them, each with its own --prefer-lowest floor. Middle cells
 #: (6.4 on 8.4, say) are omitted: PHP 8.4 is still covered, by the rows that are
-#: Symfony 8's and UX 3's own floors.
+#: Symfony 8's and UX 3's own floors, and PHP 8.5 by the Symfony 8.1 row.
 MATRIX = (
     ("8.3", "6.4.*", "2", True),
     ("8.3", "6.4.*", "2", False),
-    ("8.5", "6.4.*", "2", False),
+    ("8.6", "6.4.*", "2", False),
     ("8.3", "7.4.*", "2", False),
     ("8.4", "7.4.*", "3", True),
-    ("8.5", "7.4.*", "3", False),
+    ("8.6", "7.4.*", "3", False),
     ("8.5", "8.1.*", "2", False),
     ("8.4", "8.2.*", "3", False),
+    ("8.6", "8.2.*", "3", False),
 )
 
 #: Fresh-app installs: (php, symfony, ux), one per UX major.
