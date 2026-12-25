@@ -59,8 +59,8 @@ The pairings CI actually runs are listed in `MATRIX` (see
 each Symfony branch supports, plus a `--prefer-lowest` run resolving the oldest
 dependency set the constraints allow.
 
-Symfony 7.0–7.3 are accepted by the version constraint, since nothing in the
-bundle needs a newer API, but they are not tested: those branches are end-of-life
+Symfony 7.0–7.3 and 8.0 are accepted by the version constraint, since nothing in
+the bundle needs a newer API, but they are not tested: those branches are end-of-life
 and carry unpatched security advisories, so Composer refuses to install them by
 default.
 
