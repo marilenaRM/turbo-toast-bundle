@@ -25,6 +25,7 @@ return static function (ContainerConfigurator $container): void {
             param('marilena_rm_turbo_toast.cookie_name'),
             param('marilena_rm_turbo_toast.default_delay'),
             param('marilena_rm_turbo_toast.stream_template'),
+            param('marilena_rm_turbo_toast.cookie_lifetime'),
         ]);
     $services->alias(ToastConfig::class, 'marilena_rm_turbo_toast.config');
 

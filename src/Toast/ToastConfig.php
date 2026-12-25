@@ -15,6 +15,7 @@ final readonly class ToastConfig
         public string $cookieName,
         public int $defaultDelay,
         public string $streamTemplate,
+        public int $cookieLifetime = 60,
     ) {
     }
 }

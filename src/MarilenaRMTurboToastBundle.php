@@ -46,6 +46,11 @@ final class MarilenaRMTurboToastBundle extends AbstractBundle
                     ->defaultValue('turbo_toast')
                     ->cannotBeEmpty()
                 ->end()
+                ->integerNode('cookie_lifetime')
+                    ->info('Seconds a deferred toast waits for the next page load (0 keeps it until the browser closes).')
+                    ->defaultValue(60)
+                    ->min(0)
+                ->end()
             ->end();
     }
 
@@ -76,7 +81,8 @@ final class MarilenaRMTurboToastBundle extends AbstractBundle
             ->set('marilena_rm_turbo_toast.controller_name', $config['controller_name'])
             ->set('marilena_rm_turbo_toast.default_delay', $config['default_delay'])
             ->set('marilena_rm_turbo_toast.stream_template', $config['stream_template'])
-            ->set('marilena_rm_turbo_toast.cookie_name', $config['cookie_name']);
+            ->set('marilena_rm_turbo_toast.cookie_name', $config['cookie_name'])
+            ->set('marilena_rm_turbo_toast.cookie_lifetime', $config['cookie_lifetime']);
 
         $configurator->import('../config/services.php');
 

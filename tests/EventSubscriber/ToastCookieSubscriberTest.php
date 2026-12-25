@@ -42,19 +42,30 @@ final class ToastCookieSubscriberTest extends TestCase
         );
     }
 
-    public function testTheCookieExpiresAfterOneMinute(): void
+    public function testTheCookieExpiresAfterTheConfiguredLifetime(): void
     {
         $stack = new ToastStack();
         $stack->push(new Toast('Item saved'));
 
         $response = new RedirectResponse('/dashboard');
         $before = time();
-        $this->dispatch($stack, $response);
+        $this->dispatch($stack, $response, cookieLifetime: 300);
         $after = time();
 
         $expires = $this->findCookie($response, 'turbo_toast')?->getExpiresTime();
-        self::assertGreaterThanOrEqual($before + 60, $expires);
-        self::assertLessThanOrEqual($after + 60, $expires);
+        self::assertGreaterThanOrEqual($before + 300, $expires);
+        self::assertLessThanOrEqual($after + 300, $expires);
+    }
+
+    public function testAZeroLifetimeSetsASessionCookie(): void
+    {
+        $stack = new ToastStack();
+        $stack->push(new Toast('Item saved'));
+
+        $response = new RedirectResponse('/dashboard');
+        $this->dispatch($stack, $response, cookieLifetime: 0);
+
+        self::assertSame(0, $this->findCookie($response, 'turbo_toast')?->getExpiresTime());
     }
 
     public function testNullDelayIsResolvedToTheConfiguredDefault(): void
@@ -243,6 +254,7 @@ final class ToastCookieSubscriberTest extends TestCase
         int $requestType = HttpKernelInterface::MAIN_REQUEST,
         ?Request $request = null,
         ?LoggerInterface $logger = null,
+        int $cookieLifetime = 60,
     ): void {
         $subscriber = new ToastCookieSubscriber(
             $stack,
@@ -252,6 +264,7 @@ final class ToastCookieSubscriberTest extends TestCase
                 cookieName: $cookieName,
                 defaultDelay: $defaultDelay,
                 streamTemplate: '@MarilenaRMTurboToast/toast.stream.html.twig',
+                cookieLifetime: $cookieLifetime,
             ),
             $logger,
         );

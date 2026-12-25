@@ -27,12 +27,6 @@ final class ToastCookieSubscriber implements EventSubscriberInterface
      */
     private const MAX_COOKIE_SIZE = 3800;
 
-    /**
-     * Seconds the cookie waits for the next page load. Past that, the toast is
-     * stale: showing it on an unrelated page would be misleading.
-     */
-    private const COOKIE_LIFETIME = 60;
-
     public function __construct(
         private readonly ToastStackInterface $stack,
         private readonly ToastConfig $config,
@@ -98,10 +92,14 @@ final class ToastCookieSubscriber implements EventSubscriberInterface
             return;
         }
 
+        // Past its lifetime a toast is stale: showing it on an unrelated page
+        // would be misleading. 0 means a session cookie.
+        $lifetime = $this->config->cookieLifetime;
+
         $response->headers->setCookie(
             Cookie::create($this->config->cookieName)
                 ->withValue($value)
-                ->withExpires(time() + self::COOKIE_LIFETIME)
+                ->withExpires(0 === $lifetime ? 0 : time() + $lifetime)
                 ->withPath('/')
                 ->withSecure($event->getRequest()->isSecure())
                 ->withSameSite(Cookie::SAMESITE_LAX)
