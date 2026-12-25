@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MarilenaRM\TurboToastBundle;
 
+use Symfony\Component\AssetMapper\AssetMapperInterface;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
@@ -46,6 +47,26 @@ final class MarilenaRMTurboToastBundle extends AbstractBundle
                     ->cannotBeEmpty()
                 ->end()
             ->end();
+    }
+
+    /**
+     * Exposes the Stimulus controllers and the stylesheet to AssetMapper.
+     * Webpack Encore needs nothing here: it goes through the npm package.
+     */
+    public function prependExtension(ContainerConfigurator $configurator, ContainerBuilder $container): void
+    {
+        if (!interface_exists(AssetMapperInterface::class)) {
+            return;
+        }
+
+        $container->prependExtensionConfig('framework', [
+            'asset_mapper' => [
+                'paths' => [
+                    $this->getPath().'/assets/dist' => '@marilenarm/turbo-toast-bundle',
+                    $this->getPath().'/assets/styles' => '@marilenarm/turbo-toast-bundle/styles',
+                ],
+            ],
+        ]);
     }
 
     public function loadExtension(array $config, ContainerConfigurator $configurator, ContainerBuilder $container): void

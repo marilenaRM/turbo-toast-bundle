@@ -54,13 +54,16 @@ Symfony 8 itself requires PHP >= 8.4.1, so that pairing rules out PHP 8.3. The
 same goes for UX 3, which requires PHP >= 8.4: on PHP 8.3, Composer keeps you
 on UX 2.
 
+With AssetMapper, Symfony 8.2 needs UX 3.5 or newer: `symfony/asset-mapper` 8.2
+conflicts with older `symfony/ux-turbo` releases.
+
 The pairings CI actually runs are listed in `MATRIX` (see
 [Contributing](#contributing)): a sparse grid hitting both ends of the PHP range
 each Symfony branch supports, plus a `--prefer-lowest` run resolving the oldest
 dependency set the constraints allow.
 
-Symfony 7.0–7.3 are accepted by the version constraint, since nothing in the
-bundle needs a newer API, but they are not tested: those branches are end-of-life
+Symfony 7.0–7.3 and 8.0 are accepted by the version constraint, since nothing in
+the bundle needs a newer API, but they are not tested: those branches are end-of-life
 and carry unpatched security advisories, so Composer refuses to install them by
 default.
 
@@ -70,7 +73,22 @@ default.
 composer require marilenarm/turbo-toast-bundle
 ```
 
-Register the bundle (Flex does it automatically):
+With Symfony Flex, this registers the bundle and adds its two Stimulus
+controllers to `assets/controllers.json`, for both AssetMapper and Webpack
+Encore. With Encore, install the linked npm package and rebuild:
+
+```bash
+npm install --force
+npm run dev
+```
+
+> [!NOTE]
+> With UX 2, use npm 11 or newer (`npm install -g npm@11`). npm 10 crashes with
+> `Cannot read properties of null (reading 'edgesOut')` while resolving the dev
+> dependencies of `@symfony/ux-turbo` 2.x, with or without this bundle. If you
+> cannot upgrade, `npm install --legacy-peer-deps` works around it.
+
+Without Flex, register the bundle yourself:
 
 ```php
 // config/bundles.php
@@ -78,6 +96,20 @@ return [
     // ...
     MarilenaRM\TurboToastBundle\MarilenaRMTurboToastBundle::class => ['all' => true],
 ];
+```
+
+and enable the controllers:
+
+```json
+// assets/controllers.json
+{
+    "controllers": {
+        "@marilenarm/turbo-toast-bundle": {
+            "toast": { "enabled": true, "fetch": "eager" },
+            "toast-container": { "enabled": true, "fetch": "eager" }
+        }
+    }
+}
 ```
 
 Add the toast container to your base layout:
@@ -100,11 +132,15 @@ never drift apart from the JS side. The rendered markup is `data-turbo-permanent
 > container markup, write the div manually and keep its Stimulus values in sync
 > with the bundle configuration yourself.
 
-Import the styles if you want them (they are meant to be overridden):
+Import the styles if you want them (they are meant to be overridden). Put the
+`@import` at the top of the file: browsers ignore it after any other rule.
 
 ```css
-/* assets/styles/app.css */
-@import '~@marilenarm/turbo-toast/styles/toast.css';
+/* assets/styles/app.css, with AssetMapper (the path is relative to this file) */
+@import '../../vendor/marilenarm/turbo-toast-bundle/assets/styles/toast.css';
+
+/* assets/styles/app.css, with Webpack Encore */
+@import '~@marilenarm/turbo-toast-bundle/styles/toast.css';
 ```
 
 ## Usage
@@ -149,10 +185,20 @@ your own `*.stream.html.twig`:
     <template>{{ include('item/_row.html.twig', { item: item }) }}</template>
 </turbo-stream>
 
-{{ include('@MarilenaRMTurboToast/toast.html.twig', {
-    message: 'Item saved', type: 'success', delay: 5000, controller: 'toast',
-}) }}
+<turbo-stream action="append" target="toasts">
+    <template>
+        {{ include('@MarilenaRMTurboToast/toast.html.twig', {
+            message: 'Item saved',
+            type: 'success',
+            delay: 5000,
+            controller: 'marilenarm/turbo-toast/toast',
+        }) }}
+    </template>
+</turbo-stream>
 ```
+
+The partial renders the toast alone, so it needs its own `<turbo-stream>`.
+`target` and `controller` must match the bundle [configuration](#configuration).
 
 Not in a controller? Inject `MarilenaRM\TurboToastBundle\Toast\ToastRenderer` and call
 `->render(new Toast(...))`.
@@ -269,6 +315,7 @@ dagger call matrix                          # the PHP / Symfony matrix
 dagger call test --php=8.3 --symfony='6.4.*' --ux=2 --prefer-lowest  # a single cell
 dagger call lint                            # Twig lint
 dagger call assets                          # dist sync + Stimulus tests
+dagger call install                         # install in a fresh Symfony app
 ```
 
 The tested combinations live in `MATRIX`, in

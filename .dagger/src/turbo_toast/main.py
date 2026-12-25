@@ -14,15 +14,17 @@ COMPOSER_IMAGE = "composer:2"
 NODE_IMAGE = "node:22-alpine"
 
 #: (php, symfony, ux, prefer_lowest). Deliberately sparse rather than a full
-#: cross-product, for three reasons:
+#: cross-product, for four reasons:
 #:
 #: - Symfony 8 requires PHP >= 8.4.1, so it has no 8.3 row.
-#: - composer.json allows ^7.0, but 7.0 through 7.3 are EOL and every release on
+#: - composer.json allows ^7.0 and ^8.0, but 7.0-7.3 and 8.0 are EOL and every release on
 #:   those branches carries an unpatched security advisory, so Composer's default
 #:   policy refuses to install them. They cannot be tested here; the README says
 #:   so rather than implying they are covered.
 #: - UX 3 (symfony/ux-turbo, symfony/stimulus-bundle) requires PHP >= 8.4, so
 #:   PHP 8.3 rows stay on UX 2.
+#: - symfony/asset-mapper 8.2 (a dev dependency) conflicts with symfony/ux-turbo
+#:   < 3.5, so 8.2 only pairs with UX 3; 8.1 covers UX 2 on Symfony 8.
 #:
 #: What is left is every branch at the two ends of its supported PHP range — the
 #: points where a version constraint is most likely to be wrong — with both UX
@@ -36,8 +38,14 @@ MATRIX = (
     ("8.3", "7.4.*", "2", False),
     ("8.4", "7.4.*", "3", True),
     ("8.5", "7.4.*", "3", False),
-    ("8.4", "8.0.*", "2", False),
-    ("8.5", "8.1.*", "3", False),
+    ("8.5", "8.1.*", "2", False),
+    ("8.4", "8.2.*", "3", False),
+)
+
+#: Fresh-app installs: (php, symfony, ux), one per UX major.
+INSTALLS = (
+    ("8.3", "6.4.*", "2"),
+    ("8.5", "8.1.*", "3"),
 )
 
 #: The UX packages the bundle requires, pinned together to the cell's UX major.
@@ -189,7 +197,7 @@ class TurboToast:
     async def test(
         self,
         php: Annotated[str, Doc("PHP minor version, e.g. 8.3")] = "8.4",
-        symfony: Annotated[str, Doc("Symfony constraint, e.g. 6.4.*")] = "8.0.*",
+        symfony: Annotated[str, Doc("Symfony constraint, e.g. 6.4.*")] = "8.2.*",
         ux: Annotated[str, Doc("Symfony UX major, 2 or 3")] = "3",
         prefer_lowest: Annotated[bool, Doc("Resolve to the lowest allowed versions")] = False,
     ) -> str:
@@ -279,9 +287,26 @@ class TurboToast:
         )
 
     @function
+    async def install(self) -> str:
+        """Install the bundle in a fresh Symfony app and check its assets are wired."""
+
+        async def run(php: str, symfony: str, ux: str) -> str:
+            return await (
+                self._php(php, cache_key=f"install-{php}-{symfony}-ux{ux}")
+                .with_env_variable("SYMFONY", symfony)
+                .with_env_variable("UX", ux)
+                .with_exec(["sh", "tests/install/smoke.sh"])
+                .stdout()
+            )
+
+        reports = await asyncio.gather(*(run(*combo) for combo in INSTALLS))
+
+        return "\n".join(report.strip().splitlines()[-1] for report in reports)
+
+    @function
     async def ci(self) -> str:
-        """Everything CI runs: composer validate, the full matrix, Twig lint, assets."""
-        names = ("composer validate", "matrix", "twig lint", "assets")
+        """Everything CI runs: composer validate, the full matrix, Twig lint, assets, install."""
+        names = ("composer validate", "matrix", "twig lint", "assets", "install")
         # return_exceptions: one red area must not hide the verdict of the others,
         # otherwise `dagger call ci` costs a round-trip per independent failure.
         results = await asyncio.gather(
@@ -289,6 +314,7 @@ class TurboToast:
             self.matrix(),
             self.lint(),
             self.assets(),
+            self.install(),
             return_exceptions=True,
         )
 
