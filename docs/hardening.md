@@ -25,6 +25,7 @@ Three principles drive all of them:
 | 8 | Toast replayed on Turbo cache restore (back button) | Cookie cleared *before* rendering | [toast_container_controller.js](../assets/src/toast_container_controller.js) |
 | 9 | Raw `<turbo-stream>` markup served as a full page | Renderer refuses non-Turbo requests | [ToastRenderer.php](../src/Toast/ToastRenderer.php) |
 | 10 | Screen readers never announce (or shout) toasts | Pre-existing `aria-live` container, `role` by type | [container.html.twig](../templates/container.html.twig), [toast.html.twig](../templates/toast.html.twig) |
+| 11 | Unread toast pops up much later, on an unrelated page | Cookie expires after 60 seconds | [ToastCookieSubscriber.php](../src/EventSubscriber/ToastCookieSubscriber.php) |
 
 ## 1. The cookie is untrusted input
 
@@ -135,6 +136,15 @@ cleared the cookie *after* rendering — or not at all — every restore would
 replay the toast. The controller therefore reads the cookie, **clears it
 immediately, then renders**: by the second `turbo:load` there is nothing left
 to replay.
+
+### Stale toasts
+
+The page after the redirect may never read the cookie: the user closes the tab,
+or lands on a page without the container. A session cookie would then wait until
+the browser closes, and "Item saved" could pop up an hour later, on a page that
+has nothing to do with it. The cookie therefore **expires after 60 seconds**:
+long enough for a slow redirect, short enough for the message to still make
+sense.
 
 ### Raw stream markup
 

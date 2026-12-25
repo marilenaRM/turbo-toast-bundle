@@ -244,6 +244,8 @@ How the cookie transport behaves:
   restores never replay a toast;
 - rendered with `textContent` only: the client can modify the cookie, so treat
   its content as untrusted display text and never put sensitive data in it;
+- expires after 60 seconds: a toast that no page picked up by then is dropped
+  instead of popping up later, out of context;
 - capped at ~3.8 KB url-encoded; trailing toasts beyond the budget are dropped;
 - never set on 5xx responses: a request that ended in a server error discards
   its queued toasts instead of promising success on the next page.

@@ -42,6 +42,21 @@ final class ToastCookieSubscriberTest extends TestCase
         );
     }
 
+    public function testTheCookieExpiresAfterOneMinute(): void
+    {
+        $stack = new ToastStack();
+        $stack->push(new Toast('Item saved'));
+
+        $response = new RedirectResponse('/dashboard');
+        $before = time();
+        $this->dispatch($stack, $response);
+        $after = time();
+
+        $expires = $this->findCookie($response, 'turbo_toast')?->getExpiresTime();
+        self::assertGreaterThanOrEqual($before + 60, $expires);
+        self::assertLessThanOrEqual($after + 60, $expires);
+    }
+
     public function testNullDelayIsResolvedToTheConfiguredDefault(): void
     {
         $stack = new ToastStack();
