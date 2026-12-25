@@ -70,7 +70,16 @@ default.
 composer require marilenarm/turbo-toast-bundle
 ```
 
-Register the bundle (Flex does it automatically):
+With Symfony Flex, this registers the bundle and adds its two Stimulus
+controllers to `assets/controllers.json`, for both AssetMapper and Webpack
+Encore. With Encore, install the linked npm package and rebuild:
+
+```bash
+npm install --force
+npm run dev
+```
+
+Without Flex, register the bundle yourself:
 
 ```php
 // config/bundles.php
@@ -78,6 +87,20 @@ return [
     // ...
     MarilenaRM\TurboToastBundle\MarilenaRMTurboToastBundle::class => ['all' => true],
 ];
+```
+
+and enable the controllers:
+
+```json
+// assets/controllers.json
+{
+    "controllers": {
+        "@marilenarm/turbo-toast-bundle": {
+            "toast": { "enabled": true, "fetch": "eager" },
+            "toast-container": { "enabled": true, "fetch": "eager" }
+        }
+    }
+}
 ```
 
 Add the toast container to your base layout:
@@ -100,11 +123,15 @@ never drift apart from the JS side. The rendered markup is `data-turbo-permanent
 > container markup, write the div manually and keep its Stimulus values in sync
 > with the bundle configuration yourself.
 
-Import the styles if you want them (they are meant to be overridden):
+Import the styles if you want them (they are meant to be overridden). Put the
+`@import` at the top of the file: browsers ignore it after any other rule.
 
 ```css
-/* assets/styles/app.css */
-@import '~@marilenarm/turbo-toast/styles/toast.css';
+/* assets/styles/app.css, with AssetMapper (the path is relative to this file) */
+@import '../../vendor/marilenarm/turbo-toast-bundle/assets/styles/toast.css';
+
+/* assets/styles/app.css, with Webpack Encore */
+@import '~@marilenarm/turbo-toast-bundle/styles/toast.css';
 ```
 
 ## Usage
@@ -149,10 +176,20 @@ your own `*.stream.html.twig`:
     <template>{{ include('item/_row.html.twig', { item: item }) }}</template>
 </turbo-stream>
 
-{{ include('@MarilenaRMTurboToast/toast.html.twig', {
-    message: 'Item saved', type: 'success', delay: 5000, controller: 'toast',
-}) }}
+<turbo-stream action="append" target="toasts">
+    <template>
+        {{ include('@MarilenaRMTurboToast/toast.html.twig', {
+            message: 'Item saved',
+            type: 'success',
+            delay: 5000,
+            controller: 'marilenarm/turbo-toast/toast',
+        }) }}
+    </template>
+</turbo-stream>
 ```
+
+The partial renders the toast alone, so it needs its own `<turbo-stream>`.
+`target` and `controller` must match the bundle [configuration](#configuration).
 
 Not in a controller? Inject `MarilenaRM\TurboToastBundle\Toast\ToastRenderer` and call
 `->render(new Toast(...))`.
@@ -269,6 +306,7 @@ dagger call matrix                          # the PHP / Symfony matrix
 dagger call test --php=8.3 --symfony='6.4.*' --ux=2 --prefer-lowest  # a single cell
 dagger call lint                            # Twig lint
 dagger call assets                          # dist sync + Stimulus tests
+dagger call install                         # install in a fresh Symfony app
 ```
 
 The tested combinations live in `MATRIX`, in

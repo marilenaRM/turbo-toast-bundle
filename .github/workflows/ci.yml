@@ -31,3 +31,12 @@ jobs:
 
             - name: Check dist sync and run Stimulus tests
               run: dagger call assets
+
+    install:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+            - uses: ./.github/actions/install-dagger
+
+            - name: Install the bundle in a fresh Symfony app
+              run: dagger call install

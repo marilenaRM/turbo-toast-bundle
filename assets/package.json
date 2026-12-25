@@ -1,5 +1,5 @@
 {
-    "name": "@marilenarm/turbo-toast",
+    "name": "@marilenarm/turbo-toast-bundle",
     "description": "Stimulus controller rendering Turbo Stream toast notifications without the session.",
     "license": "MIT",
     "version": "1.0.0",
@@ -7,11 +7,13 @@
         "controllers": {
             "toast": {
                 "main": "dist/controller.js",
+                "name": "marilenarm/turbo-toast/toast",
                 "fetch": "eager",
                 "enabled": true
             },
             "toast-container": {
                 "main": "dist/toast_container_controller.js",
+                "name": "marilenarm/turbo-toast/toast-container",
                 "fetch": "eager",
                 "enabled": true
             }

@@ -40,6 +40,12 @@ MATRIX = (
     ("8.5", "8.1.*", "3", False),
 )
 
+#: Fresh-app installs: (php, symfony, ux), one per UX major.
+INSTALLS = (
+    ("8.3", "6.4.*", "2"),
+    ("8.5", "8.1.*", "3"),
+)
+
 #: The UX packages the bundle requires, pinned together to the cell's UX major.
 UX_PACKAGES = ("symfony/ux-turbo", "symfony/stimulus-bundle")
 
@@ -279,9 +285,26 @@ class TurboToast:
         )
 
     @function
+    async def install(self) -> str:
+        """Install the bundle in a fresh Symfony app and check its assets are wired."""
+
+        async def run(php: str, symfony: str, ux: str) -> str:
+            return await (
+                self._php(php, cache_key=f"install-{php}-{symfony}-ux{ux}")
+                .with_env_variable("SYMFONY", symfony)
+                .with_env_variable("UX", ux)
+                .with_exec(["sh", "tests/install/smoke.sh"])
+                .stdout()
+            )
+
+        reports = await asyncio.gather(*(run(*combo) for combo in INSTALLS))
+
+        return "\n".join(report.strip().splitlines()[-1] for report in reports)
+
+    @function
     async def ci(self) -> str:
-        """Everything CI runs: composer validate, the full matrix, Twig lint, assets."""
-        names = ("composer validate", "matrix", "twig lint", "assets")
+        """Everything CI runs: composer validate, the full matrix, Twig lint, assets, install."""
+        names = ("composer validate", "matrix", "twig lint", "assets", "install")
         # return_exceptions: one red area must not hide the verdict of the others,
         # otherwise `dagger call ci` costs a round-trip per independent failure.
         results = await asyncio.gather(
@@ -289,6 +312,7 @@ class TurboToast:
             self.matrix(),
             self.lint(),
             self.assets(),
+            self.install(),
             return_exceptions=True,
         )
 
