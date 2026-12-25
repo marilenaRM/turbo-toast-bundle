@@ -13,6 +13,12 @@ from dagger import DefaultPath, Doc, Ignore, dag, function, object_type
 COMPOSER_IMAGE = "composer:2"
 NODE_IMAGE = "node:22-alpine"
 
+#: PHPUnit needs mbstring, which the official PHP images no longer bundle as of 8.6.
+ENSURE_MBSTRING = (
+    "php -m | grep -qx mbstring"
+    " || { apk add --no-cache oniguruma-dev && docker-php-ext-install mbstring; }"
+)
+
 #: (php, symfony, ux, prefer_lowest). Deliberately sparse rather than a full
 #: cross-product, for four reasons:
 #:
@@ -30,16 +36,17 @@ NODE_IMAGE = "node:22-alpine"
 #: points where a version constraint is most likely to be wrong — with both UX
 #: majors spread over them, each with its own --prefer-lowest floor. Middle cells
 #: (6.4 on 8.4, say) are omitted: PHP 8.4 is still covered, by the rows that are
-#: Symfony 8's and UX 3's own floors.
+#: Symfony 8's and UX 3's own floors, and PHP 8.5 by the Symfony 8.1 row.
 MATRIX = (
     ("8.3", "6.4.*", "2", True),
     ("8.3", "6.4.*", "2", False),
-    ("8.5", "6.4.*", "2", False),
+    ("8.6", "6.4.*", "2", False),
     ("8.3", "7.4.*", "2", False),
     ("8.4", "7.4.*", "3", True),
-    ("8.5", "7.4.*", "3", False),
+    ("8.6", "7.4.*", "3", False),
     ("8.5", "8.1.*", "2", False),
     ("8.4", "8.2.*", "3", False),
+    ("8.6", "8.2.*", "3", False),
 )
 
 #: Fresh-app installs: (php, symfony, ux), one per UX major.
@@ -160,6 +167,7 @@ class TurboToast:
             dag.container()
             .from_(f"php:{php}-cli-alpine")
             .with_exec(["apk", "add", "--no-cache", "git", "unzip"])
+            .with_exec(["sh", "-c", ENSURE_MBSTRING])
             .with_file("/usr/local/bin/composer", composer, permissions=0o755)
             .with_env_variable("COMPOSER_ALLOW_SUPERUSER", "1")
             .with_env_variable("COMPOSER_CACHE_DIR", "/composer-cache")
