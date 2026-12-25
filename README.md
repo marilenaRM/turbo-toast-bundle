@@ -54,6 +54,9 @@ Symfony 8 itself requires PHP >= 8.4.1, so that pairing rules out PHP 8.3. The
 same goes for UX 3, which requires PHP >= 8.4: on PHP 8.3, Composer keeps you
 on UX 2.
 
+With AssetMapper, Symfony 8.2 needs UX 3.5 or newer: `symfony/asset-mapper` 8.2
+conflicts with older `symfony/ux-turbo` releases.
+
 The pairings CI actually runs are listed in `MATRIX` (see
 [Contributing](#contributing)): a sparse grid hitting both ends of the PHP range
 each Symfony branch supports, plus a `--prefer-lowest` run resolving the oldest

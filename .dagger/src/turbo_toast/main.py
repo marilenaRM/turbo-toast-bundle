@@ -14,7 +14,7 @@ COMPOSER_IMAGE = "composer:2"
 NODE_IMAGE = "node:22-alpine"
 
 #: (php, symfony, ux, prefer_lowest). Deliberately sparse rather than a full
-#: cross-product, for three reasons:
+#: cross-product, for four reasons:
 #:
 #: - Symfony 8 requires PHP >= 8.4.1, so it has no 8.3 row.
 #: - composer.json allows ^7.0 and ^8.0, but 7.0-7.3 and 8.0 are EOL and every release on
@@ -23,6 +23,8 @@ NODE_IMAGE = "node:22-alpine"
 #:   so rather than implying they are covered.
 #: - UX 3 (symfony/ux-turbo, symfony/stimulus-bundle) requires PHP >= 8.4, so
 #:   PHP 8.3 rows stay on UX 2.
+#: - symfony/asset-mapper 8.2 (a dev dependency) conflicts with symfony/ux-turbo
+#:   < 3.5, so 8.2 only pairs with UX 3; 8.1 covers UX 2 on Symfony 8.
 #:
 #: What is left is every branch at the two ends of its supported PHP range — the
 #: points where a version constraint is most likely to be wrong — with both UX
@@ -36,8 +38,8 @@ MATRIX = (
     ("8.3", "7.4.*", "2", False),
     ("8.4", "7.4.*", "3", True),
     ("8.5", "7.4.*", "3", False),
-    ("8.5", "8.1.*", "3", False),
-    ("8.4", "8.2.*", "2", False),
+    ("8.5", "8.1.*", "2", False),
+    ("8.4", "8.2.*", "3", False),
 )
 
 #: Fresh-app installs: (php, symfony, ux), one per UX major.
