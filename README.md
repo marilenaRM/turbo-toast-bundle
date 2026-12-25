@@ -82,6 +82,12 @@ npm install --force
 npm run dev
 ```
 
+> [!NOTE]
+> With UX 2, use npm 11 or newer (`npm install -g npm@11`). npm 10 crashes with
+> `Cannot read properties of null (reading 'edgesOut')` while resolving the dev
+> dependencies of `@symfony/ux-turbo` 2.x, with or without this bundle. If you
+> cannot upgrade, `npm install --legacy-peer-deps` works around it.
+
 Without Flex, register the bundle yourself:
 
 ```php
