@@ -92,9 +92,14 @@ final class ToastCookieSubscriber implements EventSubscriberInterface
             return;
         }
 
+        // Past its lifetime a toast is stale: showing it on an unrelated page
+        // would be misleading. 0 means a session cookie.
+        $lifetime = $this->config->cookieLifetime;
+
         $response->headers->setCookie(
             Cookie::create($this->config->cookieName)
                 ->withValue($value)
+                ->withExpires(0 === $lifetime ? 0 : time() + $lifetime)
                 ->withPath('/')
                 ->withSecure($event->getRequest()->isSecure())
                 ->withSameSite(Cookie::SAMESITE_LAX)
