@@ -13,6 +13,12 @@ from dagger import DefaultPath, Doc, Ignore, dag, function, object_type
 COMPOSER_IMAGE = "composer:2"
 NODE_IMAGE = "node:22-alpine"
 
+#: PHPUnit needs mbstring, which the official PHP images no longer bundle as of 8.6.
+ENSURE_MBSTRING = (
+    "php -m | grep -qx mbstring"
+    " || { apk add --no-cache oniguruma-dev && docker-php-ext-install mbstring; }"
+)
+
 #: (php, symfony, ux, prefer_lowest). Deliberately sparse rather than a full
 #: cross-product, for four reasons:
 #:
@@ -161,6 +167,7 @@ class TurboToast:
             dag.container()
             .from_(f"php:{php}-cli-alpine")
             .with_exec(["apk", "add", "--no-cache", "git", "unzip"])
+            .with_exec(["sh", "-c", ENSURE_MBSTRING])
             .with_file("/usr/local/bin/composer", composer, permissions=0o755)
             .with_env_variable("COMPOSER_ALLOW_SUPERUSER", "1")
             .with_env_variable("COMPOSER_CACHE_DIR", "/composer-cache")
